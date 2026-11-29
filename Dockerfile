@@ -13,9 +13,14 @@ RUN npm run build
 FROM node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
-ARG LONG_TAIL_SPEC=@hotmeshio/long-tail@^0.38.0
-RUN echo '{"name":"long-tail-dbos-runtime","private":true}' > package.json \
-  && npm install --no-audit --no-fund --ignore-scripts @dbos-inc/dbos-sdk@^5.5.0 pg@^8.23.1 "$LONG_TAIL_SPEC"
+# Long Tail and DBOS at the lockfile's versions, so both processes share one DBOS schema.
+ARG LONG_TAIL_SPEC
+COPY package-lock.json /tmp/lock.json
+RUN locked() { echo "$1@$(node -p "require('/tmp/lock.json').packages['node_modules/$1'].version")"; } \
+  && echo '{"name":"long-tail-dbos-runtime","private":true}' > package.json \
+  && npm install --no-audit --no-fund --ignore-scripts "$(locked @dbos-inc/dbos-sdk)" "$(locked pg)" \
+       "${LONG_TAIL_SPEC:-$(locked @hotmeshio/long-tail)}" \
+  && rm /tmp/lock.json
 COPY --from=builder /app/build ./build
 EXPOSE 3000
 CMD ["node", "build/start.js"]
