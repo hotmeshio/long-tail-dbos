@@ -46,6 +46,22 @@ describe('e2e: machine line on DBOS', () => {
     expect((await admin.closedExecution(requestKey)).result).toEqual({ data: reply });
   });
 
+  it('watches a machine: the watch row is an accumulator the gateway fills and resolves', async () => {
+    const requestKey = runId('watch');
+    const spec = { take: { started: {} }, until: { on: 'finished' } };
+    await invoke('watchMachine', requestKey, { ...EXAMPLE_LINE, machineId: 'press-01', role: 'line-bond', requestKey, spec });
+
+    const row = await openRow(requestKey, 'machine-watch');
+    expect(row).toMatchObject({ role: 'line-bond', workflow_type: 'watchMachine' });
+    expect(row.metadata).toMatchObject({ machineId: 'press-01', watch: spec });
+
+    for (const itemKey of ['seed', 'started:U1']) await admin.request('POST', `/api/escalations/${row.id}/accumulate`, { itemKey, payload: { kind: itemKey.split(':')[0] } });
+    await admin.resolve(row.id, { machineId: 'press-01', matched: 'on:finished', aggregate: {} });
+    expect((await admin.closedExecution(requestKey)).result).toEqual({
+      data: { machineId: 'press-01', trigger: 'resolve', matched: 'on:finished', aggregate: {}, items: ['seed', 'started:U1'] },
+    });
+  });
+
   it('routes units through both machines and the exit, retrying a refused dispatch', async () => {
     const routeKey = runId('route');
     const units = ['U1', 'U2'];
