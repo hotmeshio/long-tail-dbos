@@ -224,6 +224,55 @@
           ]
         }
       }
+    },
+    {
+      "taskQueue": "line",
+      "workflow": "watchMachine",
+      "config": {
+        "invocable": true,
+        "description": "Watch a machine until something holds, and read what held, its aggregates and its items",
+        "invocationRoles": [
+          "line-operator"
+        ],
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "siteId": {
+              "type": "string"
+            },
+            "lineId": {
+              "type": "string"
+            },
+            "machineId": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string",
+              "title": "The machine's role"
+            },
+            "requestKey": {
+              "type": "string",
+              "title": "Watch key, unique per watch"
+            },
+            "spec": {
+              "type": "object",
+              "title": "take, aggregate, until, max"
+            },
+            "timeout": {
+              "type": "string",
+              "title": "Give up after, such as 1h"
+            }
+          },
+          "required": [
+            "siteId",
+            "lineId",
+            "machineId",
+            "role",
+            "requestKey",
+            "spec"
+          ]
+        }
+      }
     }
   ]
 }
