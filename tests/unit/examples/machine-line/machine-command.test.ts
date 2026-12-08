@@ -22,7 +22,7 @@ describe('machineCommand on DBOS', () => {
 
     const { config } = waits.byKey(commandSignalKey('co-1'));
     expect(config).toMatchObject({
-      role: 'line-bond', type: 'machine-command', subtype: 'changeover', description: 'changeover press-01 to RCP-BOND-B v1',
+      role: 'line-bond', type: 'machine-command', subtype: 'changeover', description: 'press-01 runs changeover to RCP-BOND-B v1',
       timeout: '10m', signalKey: 'machine-command-co-1',
     });
     expect(config.metadata).toEqual({ siteId: 'site-1', lineId: 'line-1', machineId: 'press-01', op: 'changeover', args: CHANGEOVER.args });
