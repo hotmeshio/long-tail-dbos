@@ -55,6 +55,19 @@ describe('Long Tail on DBOS: what a wait carries', () => {
     await expect(handle.getResult()).resolves.toEqual({ approved: true });
   });
 
+  it('stores formSchema as envelope.form_schema, off the indexed metadata', async () => {
+    const key = `fields-form-${Date.now()}`;
+    const formSchema = { properties: { action: { type: 'string', enum: ['send-home', 'pause'] } } };
+    const handle = await DBOS.startWorkflow(ask, { workflowID: key })(key, { formSchema });
+
+    const row = await pendingRow(key, lt.adminToken);
+    expect(envelopeOf(row)).toMatchObject({ form_schema: formSchema });
+    expect(row.metadata).not.toHaveProperty('form_schema');
+
+    await resolve(row.id, { action: 'send-home' });
+    await expect(handle.getResult()).resolves.toEqual({ action: 'send-home' });
+  });
+
   it('claims the escalation for the assignee for durationMinutes', async () => {
     const key = `fields-claimed-${Date.now()}`;
     const before = Date.now();

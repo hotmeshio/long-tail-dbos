@@ -70,6 +70,7 @@ describe('lt.open, lt.close and lt.read steps', () => {
       envelope: { formDefaults: { approved: true }, confidence: { approved: 0.9 } },
       lookups: [{ domain: 'orders', key: 'policy', version: 2, as: 'policy' }],
       files: [{ path: 'orders/o-1/label.pdf', as: 'label', contentType: 'application/pdf' }],
+      formSchema: { properties: { approved: { type: 'boolean' } } },
       schemaVersion: 3,
       assignee: 'user-1',
       durationMinutes: 15,

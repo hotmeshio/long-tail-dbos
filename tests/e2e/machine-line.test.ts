@@ -53,7 +53,8 @@ describe('e2e: machine line on DBOS', () => {
 
     const row = await openRow(requestKey, 'machine-watch');
     expect(row).toMatchObject({ role: 'line-bond', workflow_type: 'watchMachine' });
-    expect(row.metadata).toMatchObject({ machineId: 'press-01', watch: spec });
+    expect(row.metadata).toMatchObject({ machineId: 'press-01' });
+    expect(row.metadata).not.toHaveProperty('watch');
 
     for (const itemKey of ['seed', 'started:U1']) await admin.request('POST', `/api/escalations/${row.id}/accumulate`, { itemKey, payload: { kind: itemKey.split(':')[0] } });
     await admin.resolve(row.id, { machineId: 'press-01', matched: 'on:finished', aggregate: {} });

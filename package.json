@@ -1,6 +1,6 @@
 {
   "name": "@hotmeshio/long-tail-dbos",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "description": "Long Tail escalations for DBOS workflows: one call, conditional().",
   "homepage": "https://hotmesh.io",
   "license": "SEE LICENSE IN LICENSE",
@@ -31,11 +31,11 @@
   },
   "peerDependencies": {
     "@dbos-inc/dbos-sdk": "^5.5.0",
-    "@hotmeshio/long-tail": "^0.36.1 || ^0.37.0 || ^0.38.0 || ^0.39.0 || ^0.40.0 || ^0.41.0 || ^0.42.0 || ^0.43.0 || ^0.44.0 || ^0.45.0 || ^0.46.0 || ^0.47.0"
+    "@hotmeshio/long-tail": "^0.36.1 || ^0.37.0 || ^0.38.0 || ^0.39.0 || ^0.40.0 || ^0.41.0 || ^0.42.0 || ^0.43.0 || ^0.44.0 || ^0.45.0 || ^0.46.0 || ^0.47.0 || ^0.48.0"
   },
   "devDependencies": {
     "@dbos-inc/dbos-sdk": "^5.5.0",
-    "@hotmeshio/long-tail": "^0.47.0",
+    "@hotmeshio/long-tail": "^0.48.0",
     "@types/node": "^22.20.5",
     "@types/pg": "^8.23.1",
     "socket.io-client": "^4.8.4",

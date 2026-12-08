@@ -93,6 +93,8 @@ export interface LTWaitFields {
   lookups?: LTLookupRef[];
   /** Stored as `envelope.files`. Pass it here or in `envelope`, not both. */
   files?: LTFileRef[];
+  /** A form for this row in place of the role's, stored as `envelope.form_schema`. Pass it here or in `envelope`, not both. */
+  formSchema?: Record<string, unknown>;
   /** The role form version the resolve UI renders, stored as `metadata.schema_version`. */
   schemaVersion?: number;
   /** Assigns the escalation when it is created; others can still claim it. */
