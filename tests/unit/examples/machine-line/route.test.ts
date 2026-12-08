@@ -47,15 +47,15 @@ describe('machine-line route planning', () => {
 
   it('parks a handoff row on the receiver, and an exit row for a person', () => {
     const hops = planHops(INPUT.steps);
-    expect(hopRow(INPUT, hops[1], 1)).toMatchObject({ role: 'line-finish', type: 'handoff', subtype: 'finish', description: 'U1, U2: press-01 → cut-01' });
+    expect(hopRow(INPUT, hops[1], 1)).toMatchObject({ role: 'line-finish', type: 'handoff', subtype: 'finish', description: 'U1, U2 move from press-01 to cut-01' });
     const exit = hopRow(INPUT, hops[3], 1);
-    expect(exit).toMatchObject({ role: 'line-exit', subtype: 'exit', description: 'Receive U1, U2 from harvester and take them off the line' });
+    expect(exit).toMatchObject({ role: 'line-exit', subtype: 'exit', description: 'U1, U2 need receiving from harvester, off the line' });
     expect(exit.metadata).toMatchObject({ toMachine: null, artifactUrl: null, jobId: 'R1-exit' });
   });
 
   it('parks a pickup row that names no sender', () => {
     const row = pickupRow(INPUT, 4, EXAMPLE_STEPS[1], [INPUT.units[1]]);
-    expect(row).toMatchObject({ role: 'line-exit', subtype: 'pickup', description: 'Collect U2 at cut-01 and take them off the line' });
+    expect(row).toMatchObject({ role: 'line-exit', subtype: 'pickup', description: 'U2 need collecting at cut-01, off the line' });
     expect(row.metadata).toMatchObject({ jobId: 'R1-pickup-cut-01', pickupAt: 'cut-01', senderJobId: null, units: [INPUT.units[1]] });
   });
 });

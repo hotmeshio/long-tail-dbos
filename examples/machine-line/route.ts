@@ -121,7 +121,7 @@ export function hopRow(input: UnitRouteInput, hop: Hop, attempt: number, senderA
     role: roleOf(input, hop.to),
     type: ROW_TYPE.HANDOFF,
     subtype: hop.to ? (isMachineStep(hop.to) ? hop.to.process : hop.to.role) : 'exit',
-    description: hop.to ? `${units}: ${from} → ${to}` : `Receive ${units} from ${from} and take them off the line`,
+    description: hop.to ? `${units} move from ${from} to ${to}` : `${units} need receiving from ${from}, off the line`,
     metadata: { ...hopFacets(input, hop, attempt, senderAttempt) } as Record<string, unknown>,
   };
 }
@@ -137,7 +137,7 @@ export function pickupRow(input: UnitRouteInput, index: number, at: RouteStep, u
     role: roleOf(input, null),
     type: ROW_TYPE.HANDOFF,
     subtype: 'pickup',
-    description: `Collect ${names} at ${stationKey(at)} and take them off the line`,
+    description: `${names} need collecting at ${stationKey(at)}, off the line`,
     metadata: { ...hopFacets(input, hop, 1, 1, units), jobId: `${input.routeKey}-pickup-${stationKey(at)}`, pickupAt: stationKey(at) } as Record<string, unknown>,
   };
 }
