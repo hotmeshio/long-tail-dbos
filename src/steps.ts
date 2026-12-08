@@ -41,9 +41,9 @@ function collectionOf(config: LTConditionalConfig): LTCollectionConfig {
 
 /** The envelope, assignment, lineage and signal key, only the fields the config sets. */
 function waitFieldsOf(config: LTConditionalConfig): LTWaitFields {
-  const { envelope, lookups, files, schemaVersion, assignee, durationMinutes, originId, parentId, signalKey } = config;
+  const { envelope, lookups, files, formSchema, schemaVersion, assignee, durationMinutes, originId, parentId, signalKey } = config;
   return Object.fromEntries(
-    Object.entries({ envelope, lookups, files, schemaVersion, assignee, durationMinutes, originId, parentId, signalKey }).filter(([, v]) => v !== undefined),
+    Object.entries({ envelope, lookups, files, formSchema, schemaVersion, assignee, durationMinutes, originId, parentId, signalKey }).filter(([, v]) => v !== undefined),
   );
 }
 
