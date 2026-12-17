@@ -10,7 +10,8 @@ const store = vi.hoisted(() => ({
   sweep: vi.fn(),
   end: vi.fn(),
 }));
-vi.mock('pg', () => ({ Pool: vi.fn(() => ({ end: store.end })) }));
+const pg = vi.hoisted(() => ({ Pool: vi.fn() }));
+vi.mock('pg', () => pg);
 vi.mock('../../../src/takeover/heartbeats', () => store);
 vi.mock('../../../src/takeover/sweep', () => ({ sweep: store.sweep }));
 
@@ -31,6 +32,7 @@ describe('startExecutorTakeover', () => {
     store.forget.mockResolvedValue(undefined);
     store.ensureHeartbeats.mockResolvedValue(undefined);
     store.end.mockResolvedValue(undefined);
+    pg.Pool.mockImplementation(() => ({ end: store.end, on: vi.fn() }));
     store.withSweepLock.mockImplementation(async (_pool: unknown, fn: (c: unknown) => unknown) => fn({}));
     store.sweep.mockResolvedValue(undefined);
   });
@@ -39,6 +41,12 @@ describe('startExecutorTakeover', () => {
   it('refuses settings where a node would look dead between two beats', async () => {
     await expect(startExecutorTakeover({ ...OPTS, staleMs: 30 })).rejects.toThrow('staleMs must be longer than three heartbeats');
     await expect(startExecutorTakeover({ ...OPTS, executorId: '' })).rejects.toThrow('executorId is required');
+  });
+
+  it('asks the server to end a silent session in seconds, so a node that dies mid-sweep frees the sweep lock', async () => {
+    const takeover = await startExecutorTakeover({ ...OPTS, onEvent, dbos: dbos() });
+    expect(pg.Pool).toHaveBeenCalledWith(expect.objectContaining({ connectionString: 'postgres://x/sys', options: '-c tcp_keepalives_idle=5 -c tcp_keepalives_interval=2 -c tcp_keepalives_count=3' }));
+    await takeover.stop();
   });
 
   it('takes over nothing until this node has beaten without a break for the stale window', async () => {

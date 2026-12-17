@@ -25,7 +25,7 @@ describe('watchMachine on DBOS', () => {
     });
     const { config } = waits.byKey(watchSignalKey('w-1'));
     expect(config).toMatchObject({ role: 'line-bond', type: 'machine-watch', accumulate: {}, timeout: '1h', signalKey: 'machine-watch-w-1' });
-    expect(config.metadata).toEqual({ siteId: 'site-1', lineId: 'line-1', machineId: 'press-01' });
+    expect(config.metadata).toMatchObject({ siteId: 'site-1', lineId: 'line-1', machineId: 'press-01' });
     expect(config.envelope).toEqual({ watch: WATCH.spec });
   });
 

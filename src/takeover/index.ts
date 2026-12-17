@@ -12,9 +12,10 @@
 import { randomUUID } from 'crypto';
 
 import { DBOS } from '@dbos-inc/dbos-sdk';
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
 
 import { TAKEOVER_DEFAULTS } from '../constants';
+import { systemPool } from '../system-pool';
 import { beat, claimFrom, ensureHeartbeats, forget, rivalBeat, withSweepLock, type Beat } from './heartbeats';
 import { sweep, type SweepDbos, type TakenOver } from './sweep';
 
@@ -78,7 +79,7 @@ export async function startExecutorTakeover(opts: ExecutorTakeoverOptions): Prom
   if (staleMs <= heartbeatMs * GAP_BEATS) throw new Error('startExecutorTakeover: staleMs must be longer than three heartbeats');
   const onEvent = opts.onEvent ?? logEvent;
   const dbos = opts.dbos ?? DBOS;
-  const pool = new Pool({ connectionString: opts.systemDatabaseUrl, max: POOL_SIZE });
+  const pool = systemPool({ connectionString: opts.systemDatabaseUrl, max: POOL_SIZE });
   const b: Beat = { executorId: opts.executorId, instance: randomUUID(), appVersion: opts.applicationVersion, staleMs };
 
   try {

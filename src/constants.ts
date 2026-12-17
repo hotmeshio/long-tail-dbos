@@ -80,6 +80,13 @@ export const TAKEOVER_DEFAULTS = {
   STALE_MS: 60_000,
 } as const;
 
+/**
+ * Sessions on the system database ask the server to probe a silent peer after 5 s, every 2 s, and
+ * end its session after 3 misses. A node that loses power mid-sweep sends nothing, so without them
+ * its session would hold the sweep lock for the OS default of two hours, and no node could take over.
+ */
+export const SYSTEM_SESSION_OPTIONS = '-c tcp_keepalives_idle=5 -c tcp_keepalives_interval=2 -c tcp_keepalives_count=3';
+
 /** Where the heartbeats live in the system database, and the advisory lock keys that guard them. */
 export const TAKEOVER_STORE = {
   SCHEMA: 'long_tail_dbos',
