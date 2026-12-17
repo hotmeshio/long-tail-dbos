@@ -14,11 +14,12 @@ describe('package entry', () => {
     expect(typeof entry.conditionalOutcome).toBe('function');
     expect(typeof entry.longTailTools).toBe('function');
     expect(typeof entry.configureLongTail).toBe('function');
+    expect(typeof entry.startExecutorTakeover).toBe('function');
     expect(entry.STEP).toEqual({ OPEN: 'lt.open', CLOSE: 'lt.close', READ: 'lt.read', TOOL: 'lt.tool' });
   });
 
   it('keeps Long Tail out of the app-side entry', () => {
-    for (const file of ['index.ts', 'conditional.ts', 'steps.ts', 'lt-client.ts', 'config.ts', 'tools.ts']) {
+    for (const file of ['index.ts', 'conditional.ts', 'steps.ts', 'lt-client.ts', 'config.ts', 'tools.ts', 'system-tables.ts', 'takeover/index.ts', 'takeover/heartbeats.ts', 'takeover/sweep.ts']) {
       const source = readFileSync(join(__dirname, '../../src', file), 'utf-8');
       expect(source).not.toMatch(/from '@hotmeshio\/long-tail'/);
     }

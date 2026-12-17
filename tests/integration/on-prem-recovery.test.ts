@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { DBOS } from '@dbos-inc/dbos-sdk';
 
+import { startExecutorTakeover, type TakeoverEvent } from '../../src';
 import { reviewOrder } from '../../examples/review-order/workflow';
 import { auditedReview, deployed } from './audited-review';
-import { api, eventually, launchDbos, recreateDatabases, REPLICA, startLongTail, type Harness } from './harness';
+import { api, eventually, launchDbos, recreateDatabases, REPLICA, startLongTail, SYS_URL, type Harness } from './harness';
 
 // Self-hosted recovery with no Conductor: stable executor ids, a pinned version, DBOS.patch, resumeWorkflow.
 describe('on-prem recovery without Conductor', () => {
@@ -85,5 +86,30 @@ describe('on-prem recovery without Conductor', () => {
     await resolve(row.id, { approved: true });
     await expect(handle.getResult()).resolves.toMatchObject({ status: 'shipped' });
     expect((await DBOS.getWorkflowStatus(id))?.executorId).toBe('replica-b');
+  });
+
+  it('the takeover adopts a dead replica\'s parked wait by itself, and refuses a second process under its executor id', async () => {
+    const id = `onprem-takeover-${Date.now()}`;
+    await restart({ ...REPLICA, executorID: 'replica-c' });
+    await DBOS.startWorkflow(reviewOrder, { workflowID: id })('order-r4');
+    const row = await pendingRow(id);
+
+    // replica-c dies without a heartbeat; replica-d runs the takeover.
+    const identity = { ...REPLICA, executorID: 'replica-d' };
+    const events: TakeoverEvent[] = [];
+    const takeover = await startExecutorTakeover({ systemDatabaseUrl: SYS_URL, executorId: identity.executorID, applicationVersion: identity.applicationVersion, heartbeatMs: 100, staleMs: 600, onEvent: (e) => events.push(e) });
+    try {
+      await restart(identity);
+      await eventually(async () => events.find((e) => e.kind === 'took-over'), 'takeover');
+      expect(events.find((e) => e.kind === 'took-over')).toMatchObject({ executors: ['replica-c'] });
+      await resolve(row.id, { approved: true });
+      await expect(DBOS.retrieveWorkflow(id).getResult()).resolves.toMatchObject({ status: 'shipped' });
+      expect((await DBOS.getWorkflowStatus(id))?.executorId).toBe('replica-d');
+
+      await expect(startExecutorTakeover({ systemDatabaseUrl: SYS_URL, executorId: 'replica-d', applicationVersion: identity.applicationVersion, heartbeatMs: 100, staleMs: 600 }))
+        .rejects.toThrow('executor replica-d is running on another node');
+    } finally {
+      await takeover.stop();
+    }
   });
 });
