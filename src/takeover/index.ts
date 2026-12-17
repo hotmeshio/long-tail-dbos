@@ -6,7 +6,8 @@
  * dead node's pending workflows back to DBOS's queues, where any live node of
  * the same application version runs them on from their last recorded step.
  *
- * It runs on a single node too, where it has nothing to take over.
+ * Every node also watches for its own lost runs (see lost-runs.ts), which is
+ * the part that matters on a single node, where there is nothing to take over.
  */
 
 import { randomUUID } from 'crypto';
@@ -17,13 +18,16 @@ import type { Pool } from 'pg';
 import { TAKEOVER_DEFAULTS } from '../constants';
 import { systemPool } from '../system-pool';
 import { beat, claimFrom, ensureHeartbeats, forget, rivalBeat, withSweepLock, type Beat } from './heartbeats';
+import { runningInThisProcess, watchLostRuns } from './lost-runs';
 import { sweep, type SweepDbos, type TakenOver } from './sweep';
 
 export type TakeoverEvent =
   | ({ kind: 'took-over' } & TakenOver)
   | { kind: 'duplicate-executor'; executorId: string }
   | { kind: 'heartbeat-failed'; error: string }
-  | { kind: 'sweep-failed'; error: string };
+  | { kind: 'sweep-failed'; error: string }
+  | { kind: 'resumed-lost'; workflows: number }
+  | { kind: 'lost-runs-failed'; error: string };
 
 export interface ExecutorTakeoverOptions {
   systemDatabaseUrl: string;
@@ -36,6 +40,8 @@ export interface ExecutorTakeoverOptions {
   onEvent?: (event: TakeoverEvent) => void;
   /** For tests. */
   dbos?: SweepDbos & { isInitialized(): boolean };
+  /** For tests: whether this process holds a run of the workflow. */
+  isRunning?: (workflowID: string) => boolean;
 }
 
 export interface ExecutorTakeover {
@@ -49,6 +55,7 @@ const GAP_BEATS = 3;
 
 function logEvent(event: TakeoverEvent): void {
   if (event.kind === 'took-over') DBOS.logger.info(`long-tail-dbos: took over ${event.workflows} workflows from ${event.executors.join(', ')}`);
+  else if (event.kind === 'resumed-lost') DBOS.logger.warn(`long-tail-dbos: resumed ${event.workflows} workflows this node had lost its runs of`);
   else if (event.kind === 'duplicate-executor') DBOS.logger.error(`long-tail-dbos: executor ${event.executorId} is beating on another node too`);
   else DBOS.logger.warn(`long-tail-dbos: ${event.kind}: ${event.error}`);
 }
@@ -79,6 +86,10 @@ export async function startExecutorTakeover(opts: ExecutorTakeoverOptions): Prom
   if (staleMs <= heartbeatMs * GAP_BEATS) throw new Error('startExecutorTakeover: staleMs must be longer than three heartbeats');
   const onEvent = opts.onEvent ?? logEvent;
   const dbos = opts.dbos ?? DBOS;
+  const lostRuns = watchLostRuns({
+    dbos, executorId: opts.executorId, applicationVersion: opts.applicationVersion,
+    isRunning: opts.isRunning ?? runningInThisProcess(), schema: opts.systemDatabaseSchemaName,
+  });
   const pool = systemPool({ connectionString: opts.systemDatabaseUrl, max: POOL_SIZE });
   const b: Beat = { executorId: opts.executorId, instance: randomUUID(), appVersion: opts.applicationVersion, staleMs };
 
@@ -109,6 +120,16 @@ export async function startExecutorTakeover(opts: ExecutorTakeoverOptions): Prom
     }
   };
 
+  const resumeLostRuns = async () => {
+    if (!dbos.isInitialized()) return;
+    try {
+      const workflows = await lostRuns.pass(pool);
+      if (workflows > 0) onEvent({ kind: 'resumed-lost', workflows });
+    } catch (err) {
+      onEvent({ kind: 'lost-runs-failed', error: (err as Error).message });
+    }
+  };
+
   const tick = async () => {
     const now = performance.now();
     try {
@@ -125,6 +146,7 @@ export async function startExecutorTakeover(opts: ExecutorTakeoverOptions): Prom
     if (lastBeat !== undefined && now - lastBeat > heartbeatMs * GAP_BEATS) runSince = undefined;
     lastBeat = now;
     runSince ??= now;
+    await resumeLostRuns();
     await sweepIfDue(now);
   };
 

@@ -70,7 +70,7 @@ configureLongTail({ client: createClient({ auth: { userId: workflowBotId } }) })
 
 ## Run it on more than one node
 
-DBOS recovers a node's workflows when a node with the same executor id launches again. A node that dies and stays down would leave its workflows waiting, so each node also runs the takeover: it beats into the DBOS system database, and a live node hands a dead node's pending workflows back to DBOS's queues, where any live node runs them on from their last recorded step. On one node it has nothing to take over.
+DBOS recovers a node's workflows when a node with the same executor id launches again. A node that dies and stays down would leave its workflows waiting, so each node also runs the takeover: it beats into the DBOS system database, and a live node hands a dead node's pending workflows back to DBOS's queues, where any live node runs them on from their last recorded step. On one node it has nothing to take over, and still keeps that node's own workflows running (see **Lost runs**).
 
 ```ts
 import { startExecutorTakeover } from '@hotmeshio/long-tail-dbos';
@@ -90,6 +90,7 @@ await takeover.stop();
 - **One application version on every node.** DBOS runs a queued workflow only on a node of its version, so a dead node's workflows wait for a node of theirs.
 - **Timing.** Each node beats every 5 seconds (`heartbeatMs`) and counts as dead after 60 seconds without one (`staleMs`). A node takes over nothing until it has beaten without a break for `staleMs`, so a database failover, after which every heartbeat looks old, never looks like dead nodes. Every time is the database's clock.
 - **One sweep at a time.** A node sweeps only while it holds an advisory lock, and each workflow goes back to the queue it was on.
+- **Lost runs.** A database error DBOS does not retry, such as a host name that stops resolving while the database restarts, can end a run in the process while its workflow stays pending under a node that is alive. Each node checks its own pending workflows on every beat and hands back to its queue any that its process has not held for three beats in a row.
 - **Steps run at least once.** A node that freezes and comes back may run one step a second time before DBOS stops its stale copy, so steps must be safe to repeat. Long Tail's waits are keyed by workflow and key.
 - **Deadlines.** A workflow handed back starts a fresh recovery count and drops its deadline.
 

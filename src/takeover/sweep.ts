@@ -43,7 +43,7 @@ export function byQueue(workflows: WorkflowStatus[]): Map<string | undefined, st
 }
 
 /** Resume a group in one call; if one of them is gone, resume the rest one by one. */
-async function resumeGroup(dbos: SweepDbos, ids: string[], queueName: string | undefined): Promise<number> {
+export async function resumeGroup(dbos: Pick<SweepDbos, 'resumeWorkflows'>, ids: string[], queueName: string | undefined): Promise<number> {
   const options = queueName ? { queueName } : undefined;
   try {
     await dbos.resumeWorkflows(ids, options);

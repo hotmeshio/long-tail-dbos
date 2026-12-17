@@ -8,12 +8,14 @@ const store = vi.hoisted(() => ({
   forget: vi.fn(),
   withSweepLock: vi.fn(),
   sweep: vi.fn(),
+  lostPass: vi.fn(),
   end: vi.fn(),
 }));
 const pg = vi.hoisted(() => ({ Pool: vi.fn() }));
 vi.mock('pg', () => pg);
 vi.mock('../../../src/takeover/heartbeats', () => store);
 vi.mock('../../../src/takeover/sweep', () => ({ sweep: store.sweep }));
+vi.mock('../../../src/takeover/lost-runs', () => ({ watchLostRuns: vi.fn(() => ({ pass: store.lostPass })), runningInThisProcess: vi.fn(() => () => true) }));
 
 import { startExecutorTakeover, type TakeoverEvent } from '../../../src/takeover';
 
@@ -35,6 +37,7 @@ describe('startExecutorTakeover', () => {
     pg.Pool.mockImplementation(() => ({ end: store.end, on: vi.fn() }));
     store.withSweepLock.mockImplementation(async (_pool: unknown, fn: (c: unknown) => unknown) => fn({}));
     store.sweep.mockResolvedValue(undefined);
+    store.lostPass.mockResolvedValue(0);
   });
   afterEach(() => vi.useRealTimers());
 
@@ -80,6 +83,27 @@ describe('startExecutorTakeover', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(events).toContainEqual({ kind: 'took-over', executors: ['site-1'], workflows: 4 });
     await launched.stop();
+  });
+
+  it('looks for its own lost runs on every beat once DBOS has launched, without waiting out the stale window', async () => {
+    const waiting = await startExecutorTakeover({ ...OPTS, onEvent, dbos: dbos(false) });
+    await vi.advanceTimersByTimeAsync(30);
+    expect(store.lostPass).not.toHaveBeenCalled();
+    await waiting.stop();
+    store.lostPass.mockResolvedValueOnce(0).mockResolvedValueOnce(3).mockRejectedValueOnce(new Error('connection terminated'));
+    const takeover = await startExecutorTakeover({ ...OPTS, onEvent, dbos: dbos() });
+    await vi.advanceTimersByTimeAsync(35);
+    expect(events).toEqual([{ kind: 'resumed-lost', workflows: 3 }, { kind: 'lost-runs-failed', error: 'connection terminated' }]);
+    expect(store.sweep).not.toHaveBeenCalled();
+    await takeover.stop();
+  });
+
+  it('skips the lost-run pass on a failed beat', async () => {
+    const takeover = await startExecutorTakeover({ ...OPTS, onEvent, dbos: dbos() });
+    store.beat.mockRejectedValue(new Error('connection terminated'));
+    await vi.advanceTimersByTimeAsync(35);
+    expect(store.lostPass).not.toHaveBeenCalled();
+    await takeover.stop();
   });
 
   it('refuses to start while another live process beats under the same executor id', async () => {
