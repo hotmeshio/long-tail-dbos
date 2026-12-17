@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@dbos-inc/dbos-sdk": "^5.5.0",
-    "@hotmeshio/long-tail": "^0.50.0",
+    "@hotmeshio/long-tail": "^0.51.0",
     "@types/node": "^22.20.5",
     "@types/pg": "^8.23.1",
     "socket.io-client": "^4.8.4",
