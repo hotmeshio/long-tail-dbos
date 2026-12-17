@@ -1,5 +1,4 @@
 import { DBOSClient, Error as DBOSErrors } from '@dbos-inc/dbos-sdk';
-import { Pool } from 'pg';
 import {
   DELIVERY_RESULT,
   type LTDeliveryResult,
@@ -15,6 +14,7 @@ import {
 } from '@hotmeshio/long-tail';
 
 import { COUNT_POOL_SIZE, PROVIDER_NAME, STEP_PAGE_SIZE } from '../constants';
+import { systemPool } from '../system-pool';
 import { createWorkflowCounter, listFilter, type WorkflowCounter } from './list';
 import { isTerminal, toJobStatus } from './status';
 import { buildExecution, type DbosStep } from './steps-map';
@@ -42,7 +42,7 @@ export async function dbosProvider(config: DbosProviderConfig): Promise<DbosProv
     ...(config.systemDatabaseSchemaName ? { systemDatabaseSchemaName: config.systemDatabaseSchemaName } : {}),
   });
   // DBOSClient lists but does not count; the executions list needs a total.
-  const pool = new Pool({ connectionString: config.systemDatabaseUrl, max: COUNT_POOL_SIZE });
+  const pool = systemPool({ connectionString: config.systemDatabaseUrl, max: COUNT_POOL_SIZE });
   const provider = createDbosProvider(client, createWorkflowCounter(pool, config.systemDatabaseSchemaName));
   return {
     ...provider,

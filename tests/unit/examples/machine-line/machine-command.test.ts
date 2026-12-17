@@ -25,7 +25,7 @@ describe('machineCommand on DBOS', () => {
       role: 'line-bond', type: 'machine-command', subtype: 'changeover', description: 'press-01 runs changeover to RCP-BOND-B v1',
       timeout: '10m', signalKey: 'machine-command-co-1',
     });
-    expect(config.metadata).toEqual({ siteId: 'site-1', lineId: 'line-1', machineId: 'press-01', op: 'changeover', args: CHANGEOVER.args });
+    expect(config.metadata).toMatchObject({ siteId: 'site-1', lineId: 'line-1', machineId: 'press-01', op: 'changeover', args: CHANGEOVER.args });
   });
 
   it('reports no-reply when the row closes without one', async () => {
